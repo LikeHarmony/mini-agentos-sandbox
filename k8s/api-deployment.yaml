@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agentos-api
+  namespace: agentos
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agentos-api
+  template:
+    metadata:
+      labels:
+        app: agentos-api
+    spec:
+      serviceAccountName: agentos-api
+      automountServiceAccountToken: true
+      containers:
+        - name: api
+          image: mini-agentos-api:0.1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: JOB_NAMESPACE
+              value: agentos
+            - name: RUNNER_IMAGE
+              value: python:3.12-alpine
+            # 若已安装并创建 RuntimeClass，例如 runsc，可取消注释。
+            # - name: SANDBOX_RUNTIME_CLASS
+            #   value: runsc
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agentos-api
+  namespace: agentos
+spec:
+  selector:
+    app: agentos-api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+  type: ClusterIP

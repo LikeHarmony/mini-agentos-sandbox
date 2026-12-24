@@ -1,0 +1,14 @@
+# 仅限制 Sandbox Pod。默认拒绝其所有入站和出站流量。
+# 需要集群 CNI 支持 Kubernetes NetworkPolicy。
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sandbox-default-deny
+  namespace: agentos
+spec:
+  podSelector:
+    matchLabels:
+      app: agentos-sandbox
+  policyTypes:
+    - Ingress
+    - Egress
